@@ -1,0 +1,9 @@
+[
+  {"login": "zoo", "password": "Demo-Zoo-2026", "role": "zootech", "full_name": "Демо Зоотехник", "groups": []},
+  {"login": "vet", "password": "Demo-Vet-2026", "role": "vet", "full_name": "Демо Ветврач", "groups": []},
+  {"login": "oper", "password": "Demo-Oper-2026", "role": "operator", "full_name": "Демо Оператор родильного",
+   "groups": ["Сухостой", "Родильное", "Новотельные", "Профилакторий"]},
+  {"login": "oper2", "password": "Demo-Oper2-2026", "role": "operator", "full_name": "Демо Оператор дойки",
+   "groups": ["Раздой", "Дойное 1", "Дойное 2"]},
+  {"login": "boss", "password": "Demo-Boss-2026", "role": "manager", "full_name": "Демо Руководитель", "groups": []}
+]

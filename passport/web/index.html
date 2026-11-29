@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#beecff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Паспорт КРС">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Цифровой паспорт КРС</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="sky" class="sky" aria-hidden="true">
+    <span class="drift cloud" style="--top:12%; --w:150px; --time:190s; --delay:-28s; --alpha:0.55; --x:6vw"></span>
+    <span class="drift cloud" style="--top:64%; --w:130px; --time:210s; --delay:-91s; --alpha:0.5; --x:38vw"></span>
+    <span class="drift cloud" style="--top:34%; --w:220px; --time:140s; --delay:-99s; --alpha:0.72; --x:66vw"></span>
+    <span class="drift cloud" style="--top:82%; --w:200px; --time:155s; --delay:-24s; --alpha:0.7; --x:4vw"></span>
+    <span class="drift cloud" style="--top:4%; --w:270px; --time:105s; --delay:-82s; --alpha:0.9; --x:74vw"></span>
+    <span class="drift cloud" style="--top:52%; --w:300px; --time:95s; --delay:-34s; --alpha:0.85; --x:22vw"></span>
+    <span class="drift cow" style="--top:22%; --w:78px; --time:120s; --delay:-40s; --alpha:0.55; --x:30vw"></span>
+    <span class="drift cow" style="--top:70%; --w:96px; --time:100s; --delay:-83s; --alpha:0.65; --x:82vw"></span>
+    <span class="drift cow" style="--top:44%; --w:124px; --time:78s; --delay:-8s; --alpha:0.8; --x:2vw"></span>
+    <span class="drift cow" style="--top:86%; --w:150px; --time:64s; --delay:-38s; --alpha:0.9; --x:56vw"></span>
+  </div>
+  <header>
+    <a class="brand" href="#/">Паспорт КРС <small>Якорь-СК</small></a>
+    <nav id="nav" hidden aria-label="Разделы">
+      <a href="#/today" data-page="today">Сегодня</a>
+      <a href="#/fast" data-page="fast">Внести</a>
+      <a href="#/animals" data-page="animals">Стадо</a>
+      <a href="#/analytics" data-page="analytics">Аналитика</a>
+      <details id="more" class="menu">
+        <summary>Ещё</summary>
+        <div>
+          <a href="#/review" data-page="review">Разбор</a>
+          <a href="#/imports" data-page="imports">Импорт</a>
+          <a href="#/journal" data-page="journal">Журнал</a>
+          <a href="#/settings" data-page="settings">Настройки</a>
+          <a href="#/users" data-page="users">Пользователи</a>
+        </div>
+      </details>
+    </nav>
+    <form id="search" role="search" hidden>
+      <input name="q" type="search" placeholder="ИНЖ, инв. № или кличка" aria-label="Поиск животного">
+    </form>
+    <details id="account" class="menu account" hidden>
+      <summary id="who"></summary>
+      <div>
+        <span id="who-full" class="muted small"></span>
+        <button id="password" type="button">Пароль</button>
+        <button id="logout" type="button">Выйти</button>
+      </div>
+    </details>
+  </header>
+  <main id="main"><p class="muted">Загрузка…</p></main>
+  <button id="fab" class="fab" type="button" hidden aria-label="Сканировать QR-код" title="Сканировать QR-код" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zM6 6h2v2H6V6zm10 0h2v2h-2V6zM6 16h2v2H6v-2zm7-3h3v3h-3v-3zm5 0h3v3h-3v-3zm-2.5 2.5h3v3h-3v-3zM13 18h3v3h-3v-3zm5 0h3v3h-3v-3z"/></svg>
+  </button>
+  <dialog id="scanner" class="scanner" aria-labelledby="scan-title">
+    <div class="row between">
+      <h2 id="scan-title">Сканировать QR-код</h2>
+      <button id="scan-close" type="button">Закрыть</button>
+    </div>
+    <div id="scan-view" class="view" hidden>
+      <video id="scan-video" playsinline muted autoplay></video>
+      <span class="frame" aria-hidden="true"></span>
+    </div>
+    <p id="scan-status" role="status" aria-live="polite"></p>
+    <div class="row">
+      <button id="scan-retry" type="button" hidden>Включить камеру ещё раз</button>
+      <label class="filebutton">Фото или картинка с QR<input id="scan-file" type="file" accept="image/*"></label>
+    </div>
+    <fieldset id="scan-mode">
+      <legend>Что открыть</legend>
+      <label><input type="radio" name="scan-open" value="passport" checked> Паспорт</label>
+      <label><input type="radio" name="scan-open" value="fast"> Быстрое внесение</label>
+    </fieldset>
+    <form id="scan-manual">
+      <label for="scan-code">Или введите инв. №, ИНЖ или кличку</label>
+      <div class="manual">
+        <input id="scan-code" name="code" type="text" autocomplete="off" maxlength="500" enterkeyhint="go">
+        <button class="primary" type="submit">Найти</button>
+      </div>
+    </form>
+    <div id="scan-results" aria-live="polite"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script src="fast.js"></script>
+  <script src="document.js"></script>
+  <script src="scan.js"></script>
+  <script src="today.js"></script>
+  <script src="group.js"></script>
+  <script src="voice.js"></script>
+</body>
+</html>

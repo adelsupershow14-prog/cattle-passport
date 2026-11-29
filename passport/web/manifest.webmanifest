@@ -1,0 +1,11 @@
+{
+  "name": "Цифровой паспорт КРС",
+  "short_name": "Паспорт КРС",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#beecff",
+  "theme_color": "#beecff",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
