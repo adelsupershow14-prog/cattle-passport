@@ -1,0 +1,14 @@
+# Размещение демонстрации на Render (бесплатный тариф) с вымышленными данными. Подробности — в README.md.
+services:
+  - type: web
+    name: cattle-passport
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt && python scripts/hosted.py build
+    startCommand: python scripts/hosted.py serve
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: JURY_PASSWORD
+        sync: false # значение вводится в панели Render и не хранится в репозитории

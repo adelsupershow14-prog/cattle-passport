@@ -2,7 +2,7 @@
 
 Все маршруты /api, кроме входа и списка демо-аккаунтов, требуют сессию. Сессия — cookie
 HttpOnly + SameSite=Strict; изменяющие запросы дополнительно требуют заголовок X-Requested-With.
-Сервер слушает только localhost: для работы по сети нужен HTTPS.
+Локальный запуск слушает только localhost; на хостинге (scripts/hosted.py) HTTPS обеспечивает прокси.
 """
 import csv
 import io
@@ -56,7 +56,8 @@ async def body(request: Request):
     return data
 
 
-def create_app(db_path, demo=False):
+def create_app(db_path, demo=False, hosts=()):
+    """hosts — имена сайта сверх localhost, по которым принимаются запросы (для размещения на хостинге)."""
     con = db.connect(db_path)
     con.execute('PRAGMA journal_mode = WAL')
     if demo:
@@ -92,7 +93,7 @@ def create_app(db_path, demo=False):
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
         return response
 
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost', '127.0.0.1'])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost', '127.0.0.1', *hosts])
 
     def connection():
         c = db.open_db(db_path)
