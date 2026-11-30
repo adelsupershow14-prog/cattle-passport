@@ -121,8 +121,6 @@ tests/                          автотесты
 git clone https://github.com/adelsupershow14-prog/cattle-passport.git
 ```
 
-Репозиторий закрытый: нужно приглашение и вход в GitHub, иначе страница показывает «404».
-
 Дальше все команды выполняются **в папке проекта** — там, где лежат `README.md`, `start-demo.cmd` и папка `passport`.
 Копировать одну только папку `passport` недостаточно.
 
