@@ -684,24 +684,6 @@ function moneyCalculator({ litres, label }) {
   return el('div', { class: 'card row money' }, el('label', { class: 'row' }, label, price), out);
 }
 
-async function analyticsPage([id]) {
-  const modules = await api('/analytics');
-  const current = id || modules[0]?.id;
-  const result = current ? await api(`/analytics/${current}`) : null;
-  return [
-    el('h1', {}, 'Аналитика'),
-    // выбор отчёта нужен, только когда их несколько: иначе название повторяется дважды
-    modules.length > 1 ? el('div', { class: 'grid' }, modules.map((m) => el('a', { class: 'card tile', href: `#/analytics/${m.id}` }, el('strong', {}, m.title), el('div', { class: 'muted small' }, m.description)))) : null,
-    result ? [el('h2', {}, result.title), result.notes.map((n) => el('p', { class: 'small' }, n)),
-      result.how?.length ? el('details', { class: 'how' }, el('summary', {}, 'Как считается'),
-        result.how.map((n) => el('p', { class: 'small' }, n))) : null,
-      result.stats ? el('div', { class: 'grid stats' }, result.stats.map(([title, value]) => el('div', { class: 'card tile' },
-        el('span', { class: 'muted' }, title), el('b', {}, value.toLocaleString('ru-RU'))))) : null,
-      result.money ? moneyCalculator(result.money) : null,
-      result.columns.length ? table(result.columns.map((c, i) => [c, (r) => (r[i] && r[i].animal_id ? el('a', { href: `#/animal/${r[i].animal_id}` }, r[i].text) : r[i])]), result.rows) : null] : null,
-  ];
-}
-
 // ---------- меню ----------
 
 const enters = () => state.me.allowed.some((a) => a.startsWith('event.'));  // роль вносит события
@@ -723,6 +705,7 @@ function arrangeNav(me) {
 function navKey(name) {
   if (['', 'dashboard', 'animals', 'animal', 'document', 'qr', 'scan'].includes(name)) return 'animals';
   if (name === 'fast' || name === 'group') return enters() ? 'fast' : 'journal';
+  if (name === 'report') return 'analytics';
   return name;
 }
 
@@ -821,7 +804,7 @@ function changePassword() {
 // ---------- маршрутизация ----------
 
 const ROUTES = { '': ['dashboard', dashboard], today: ['today', () => todayPage()], group: ['group', () => groupPage()], scan: ['animals', (...a) => scanRoute(...a)], qr: ['animals', (...a) => qrPage(...a)], document: ['animals', (...a) => documentPage(...a)], fast: ['fast', (...a) => fastPage(...a)], animals: ['animals', animals], animal: ['animals', animal], review: ['review', review],
-  imports: ['imports', imports], journal: ['journal', journal], settings: ['settings', settingsPage], analytics: ['analytics', analyticsPage],
+  imports: ['imports', imports], journal: ['journal', journal], settings: ['settings', settingsPage], analytics: ['analytics', (...a) => analyticsPage(...a)], report: ['analytics', (...a) => reportPage(...a)],
   users: ['users', usersPage] };
 
 async function route() {
@@ -830,6 +813,7 @@ async function route() {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
   const [name, ...args] = path.split('/');
   markNav(name);
+  document.title = 'Цифровой паспорт КРС';  // отчёт меняет название: оно становится именем PDF
   try {
     const [page, render] = ROUTES[name] || ROUTES[''];
     if (!state.me.pages.includes(page)) throw new Error('Этот раздел недоступен вашей роли');

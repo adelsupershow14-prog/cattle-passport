@@ -173,8 +173,9 @@ class InterfaceTest(unittest.TestCase):
         self.assertIn("? '#/fast' : '#/today'", app)
         self.assertIn('#/fast/${item.animal_id}/${action.scenario}', read('today.js'))
         self.assertIn('memory.preset', read('fast.js'))
-        self.assertIn('modules.length > 1', app)
-        self.assertIn("'Как считается'", app)
+        self.assertIn('src="analytics.js"', page)
+        self.assertIn('overview.tabs.length > 1', read('analytics.js'))
+        self.assertIn("'Как считается'", read('analytics.js'))
 
 
 if __name__ == '__main__':

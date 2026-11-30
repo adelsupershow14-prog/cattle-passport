@@ -317,6 +317,11 @@ def audit(con, user, channel='', entity='', author='', limit=100, offset=0):
     if entity:
         where.append('l.entity = ?')
         args.append(entity)
+    private = [k for k, d in settings.DEFAULTS.items() if d.get('private') and not user.can(f"settings.{d['owner']}")]
+    if private:  # деньги не видны в журнале тем, кому не видны в настройках
+        where.append(f"""NOT (l.entity = 'setting' AND coalesce(
+            (SELECT key FROM setting s WHERE s.id = l.entity_id), '') IN ({access.marks(private)}))""")
+        args += private
     return _audit(con, ' AND '.join(where), args, limit, offset)
 
 

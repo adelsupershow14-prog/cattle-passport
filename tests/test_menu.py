@@ -45,7 +45,7 @@ class MenuTest(unittest.TestCase):
         self.assertNotIn("critical('VT-01'", self.app)  # списки критичных животных только на «Сегодня»
         self.assertIn("href: '#/today'", self.app)
         self.assertIn('blocks.map(taskBlock)', read('today.js'))
-        self.assertIn("can('analytics.view') ? data.blocks.find", read('today.js'))
+        self.assertIn("can('analytics.report') ? data.blocks.find", read('today.js'))
 
 
 class OfflineMessageTest(unittest.TestCase):

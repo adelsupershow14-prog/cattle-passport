@@ -38,7 +38,9 @@ PERMISSIONS = {
     'settings.view': {'zootech', 'vet', 'manager'},
     'settings.zootech': {'zootech'},
     'settings.vet': {'vet'},
-    'analytics.view': {'zootech', 'manager'},
+    'settings.manager': {'manager'},
+    'analytics.view': {'zootech', 'vet', 'operator', 'manager'},  # какие вкладки открыты — в analytics/scope.py
+    'analytics.report': {'zootech', 'manager'},                   # прежний отчёт по маститу
     'audit.all': {'manager'},
     'users.manage': {'manager'},
 }

@@ -40,8 +40,9 @@ def parse(key, value):
         return value
     if kind == 'date':
         return None if value in (None, '') else dt.date.fromisoformat(str(value)).isoformat()
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 3650:
-        raise ValueError('нужно число от 0 до 3650')
+    limit = DEFAULTS[key].get('max', 3650)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= limit:
+        raise ValueError(f'нужно число от 0 до {limit}')
     if kind == 'int' and value != int(value):
         raise ValueError('нужно целое число')
     return int(value) if kind == 'int' else value

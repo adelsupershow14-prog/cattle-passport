@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import analytics, db, flags
+from .analytics import dashboard as dashboard_view, export as analytics_export, scope as analytics_scope
 from .service import access, auth, batches, config, core, document, events, fast, group, queries, records, review, scan, tasks, users, voice
 
 WEB = Path(__file__).parent / 'web'
@@ -346,14 +347,36 @@ def create_app(db_path, demo=False):
         return users.activity(c, user, days)
 
     @get('/api/analytics')
-    def analytics_list(user=U):
+    def analytics_overview(user=U, c=C):
         user.require('analytics.view')
-        return analytics.listing()
+        return dashboard_view.overview(c, user)
 
-    @get('/api/analytics/{module_id}')
-    def analytics_run(module_id: str, user=U, c=C):
+    def report_of(c, user, name, months, group, price, cost, head, full=False):
         user.require('analytics.view')
-        result = analytics.run(c, user, module_id)
+        if name not in analytics_scope.TITLES:
+            raise core.NotFound('Вкладка не найдена')
+        return analytics_export.build(c, user, name, months, group, {'price': price, 'cost': cost, 'head': head}, full)
+
+    @get('/api/analytics/{name}/report')
+    def analytics_report(name: str, months: str = '', group: str = '', price: str = '', cost: str = '', head: str = '',
+                         user=U, c=C):
+        return report_of(c, user, name, months, group, price, cost, head)
+
+    @get('/api/analytics/{name}/export.csv')
+    def analytics_csv(name: str, months: str = '', group: str = '', price: str = '', cost: str = '', head: str = '',
+                      user=U, c=C):
+        report = report_of(c, user, name, months, group, price, cost, head, full=True)
+        return Response(analytics_export.to_csv(report), media_type='text/csv; charset=utf-8',
+                        headers={'Content-Disposition': f'attachment; filename="{report["filename"]}.csv"'})
+
+    @get('/api/analytics/{name}')
+    def analytics_tab(name: str, months: str = '', group: str = '', price: str = '', cost: str = '', head: str = '',
+                      user=U, c=C):
+        user.require('analytics.view')
+        if name in analytics_scope.TITLES:
+            return dashboard_view.tab(c, user, name, months, group, {'price': price, 'cost': cost, 'head': head})
+        user.require('analytics.report')
+        result = analytics.run(c, user, name)
         if result is None:
             raise core.NotFound('Модуль не найден')
         return result

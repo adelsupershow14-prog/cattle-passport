@@ -90,7 +90,8 @@ class ApiTest(unittest.TestCase):
         for path in ('/api/auth/me', '/api/refs', '/api/dashboard', '/api/animals', '/api/animals/1',
                      '/api/animals/1/history', '/api/records/milk_test/1', '/api/quarantine', '/api/issues',
                      '/api/duplicates', '/api/audit', '/api/imports', '/api/imports/1/errors.csv', '/api/settings',
-                     '/api/users', '/api/activity', '/api/analytics', '/api/analytics/initiative', '/api/fast/config',
+                     '/api/users', '/api/activity', '/api/analytics', '/api/analytics/initiative',
+                     '/api/analytics/herd/report', '/api/analytics/economy/export.csv', '/api/fast/config',
                      '/api/fast/search?q=1', '/api/fast/animals/1', '/api/fast/entries', '/api/animals/1/documents',
                      '/api/documents/1', '/api/scan?code=1', '/api/tasks',
                      '/api/group/options', '/api/group/animals', '/api/group/entries'):
@@ -180,7 +181,8 @@ class ApiTest(unittest.TestCase):
 
         for path in ('/api/quarantine', '/api/duplicates', '/api/imports', '/api/settings', '/api/users'):
             self.assertEqual(oper(path)[0], 403, path)
-        for path in ('/api/users', '/api/activity', '/api/audit', '/api/imports', '/api/analytics'):
+        for path in ('/api/users', '/api/activity', '/api/audit', '/api/imports', '/api/analytics',
+                     '/api/analytics/economy'):
             status, payload = boss(path)
             self.assertEqual(status, 200, path)
             self.assertNotIn('password_hash', json.dumps(payload))
@@ -193,7 +195,18 @@ class ApiTest(unittest.TestCase):
         first = boss('/api/users')[1]['items'][0]['id']
         self.assertEqual(boss(f'/api/users/{first}', 'PATCH', {'is_active': False, 'reason': 'проверка'})[0], 403)
         self.assertNotIn('intruder', json.dumps(boss('/api/users')[1]))
-        self.assertEqual(vet('/api/analytics')[0], 403)
+        self.assertEqual([t['id'] for t in vet('/api/analytics')[1]['tabs']], ['health'])
+        self.assertEqual(vet('/api/analytics/economy')[0], 403)
+        for suffix in ('/report', '/export.csv'):  # выгрузка проверяет права так же, как экран
+            for who, tab in ((zoo, 'economy'), (zoo, 'health'), (vet, 'economy'), (oper, 'productivity'),
+                             (oper, 'milking?group='), (boss, 'milking')):
+                path = f'/api/analytics/{tab.split("?")[0]}{suffix}'
+                if '?' in tab:
+                    path += '?group=' + urllib.parse.quote('Сухостой')
+                self.assertEqual(who(path)[0], 403, path)
+            self.assertEqual(boss(f'/api/analytics/mastitis{suffix}')[0], 404)
+            self.assertEqual(boss(f'/api/analytics/herd{suffix}?months=5')[0], 422)
+        self.assertEqual(boss('/api/analytics/economy/report?price=100')[1]['parameters'][0][1], 100.0)
         self.assertEqual(boss('/api/analytics/mastitis')[0], 200)
         self.assertEqual(vet('/api/analytics/mastitis')[0], 403)
         vet_options = vet('/api/group/options')[1]

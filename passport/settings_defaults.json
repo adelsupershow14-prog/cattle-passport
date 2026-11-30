@@ -36,5 +36,15 @@
   {"key": "operator_edit_hours", "type": "int", "value": 24, "owner": "zootech", "group": "Доступ", "confirm": true,
    "label": "Сколько часов оператор может исправлять и отменять свои записи"},
   {"key": "as_of_date", "type": "date", "value": null, "owner": "zootech", "group": "Расчёты", "confirm": false,
-   "label": "Дата отсчёта просрочек (пусто — по последним данным журналов)"}
+   "label": "Дата отсчёта просрочек (пусто — по последним данным журналов)"},
+  {"key": "an_milk_drop_pct", "type": "number", "value": 5, "owner": "zootech", "group": "Аналитика: пороги оповещений", "confirm": true, "label": "Падение удоя между контрольными дойками, % (0 — не оповещать)"},
+  {"key": "an_milk_drop_litres", "type": "number", "value": 0, "owner": "zootech", "group": "Аналитика: пороги оповещений", "confirm": true, "label": "Падение среднего удоя, л на корову (0 — не оповещать)"},
+  {"key": "an_scc_share_pct", "type": "number", "value": 25, "owner": "zootech", "group": "Аналитика: пороги оповещений", "confirm": true, "label": "Доля коров с соматическими клетками выше 200 тыс./мл, % (0 — не оповещать)"},
+  {"key": "an_disposal_min", "type": "int", "value": 3, "owner": "zootech", "group": "Аналитика: пороги оповещений", "confirm": true, "label": "Всплеск выбытия: не меньше голов по одной причине за 30 дней (0 — не оповещать)"},
+  {"key": "an_disposal_ratio", "type": "number", "value": 2, "owner": "zootech", "group": "Аналитика: пороги оповещений", "confirm": true, "label": "Всплеск выбытия: во сколько раз выше среднего за предыдущие полгода"},
+  {"key": "fin_milk_price", "type": "number", "value": 0, "owner": "manager", "group": "Аналитика: деньги (видит только руководитель)", "confirm": false, "label": "Цена литра молока, ₸ (0 — не задана)", "private": true, "max": 1000000000000},
+  {"key": "fin_milk_cost", "type": "number", "value": 0, "owner": "manager", "group": "Аналитика: деньги (видит только руководитель)", "confirm": false, "label": "Себестоимость литра молока, ₸ (0 — не задана)", "private": true, "max": 1000000000000},
+  {"key": "fin_head_loss", "type": "number", "value": 0, "owner": "manager", "group": "Аналитика: деньги (видит только руководитель)", "confirm": false, "label": "Оценка потери одного животного (падёж, вынужденная выбраковка), ₸", "private": true, "max": 1000000000000},
+  {"key": "fin_loss_limit", "type": "number", "value": 0, "owner": "manager", "group": "Аналитика: деньги (видит только руководитель)", "confirm": false, "label": "Оповещать, если расчётные потери за 30 дней выше, ₸ (0 — не оповещать)", "private": true, "max": 1000000000000},
+  {"key": "fin_income_min", "type": "number", "value": 0, "owner": "manager", "group": "Аналитика: деньги (видит только руководитель)", "confirm": false, "label": "Оповещать, если расчётная выручка за 30 дней ниже, ₸ (0 — не оповещать)", "private": true, "max": 1000000000000}
 ]

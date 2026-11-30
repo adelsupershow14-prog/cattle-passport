@@ -7,7 +7,8 @@ from .core import Invalid, require_text, transaction
 
 def listing(con, user):
     user.require('settings.view')
-    return {'items': [{**s, 'editable': user.can(f"settings.{s['owner']}")} for s in settings.describe(con)]}
+    return {'items': [{**s, 'editable': user.can(f"settings.{s['owner']}")} for s in settings.describe(con)
+                      if not s.get('private') or user.can(f"settings.{s['owner']}")]}
 
 
 def _recalculate(con, key):
