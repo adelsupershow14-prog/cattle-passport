@@ -1,0 +1,7 @@
+# Сторонние библиотеки и файлы, которые не форматируются Prettier
+passport/web/vendor/
+*.css
+*.html
+*.json
+*.md
+*.webmanifest

@@ -9,7 +9,11 @@ function loadScript(src) {
   loadedScripts[src] ||= new Promise((resolve, reject) => {
     const node = el('script', { src });
     node.onload = resolve;
-    node.onerror = () => { delete loadedScripts[src]; node.remove(); reject(new Error('Не загрузился модуль распознавания QR')); };
+    node.onerror = () => {
+      delete loadedScripts[src];
+      node.remove();
+      reject(new Error('Не загрузился модуль распознавания QR'));
+    };
     document.head.append(node);
   });
   return loadedScripts[src];
@@ -22,7 +26,9 @@ async function qrReader() {
     if ('BarcodeDetector' in window && (await window.BarcodeDetector.getSupportedFormats()).includes('qr_code')) {
       native = new window.BarcodeDetector({ formats: ['qr_code'] });
     }
-  } catch (e) { native = null; }
+  } catch (e) {
+    native = null;
+  }
   const canvas = document.createElement('canvas');
   const fallback = async (source, width, height) => {
     await loadScript('vendor/jsQR.js');
@@ -36,7 +42,11 @@ async function qrReader() {
   };
   return async (source, width, height) => {
     if (native) {
-      try { return (await native.detect(source))[0]?.rawValue || null; } catch (e) { native = null; }
+      try {
+        return (await native.detect(source))[0]?.rawValue || null;
+      } catch (e) {
+        native = null;
+      }
     }
     return fallback(source, width, height);
   };
@@ -84,17 +94,26 @@ async function startCamera() {
   const session = scanner.session;
   $('#scan-retry').hidden = true;
   const early = cameraProblem();
-  if (early) { cameraFailed(early); return; }
+  if (early) {
+    cameraFailed(early);
+    return;
+  }
   scanStatus('Включаем камеру… Если браузер спросит, разрешите доступ.');
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' } },
+    });
   } catch (e) {
     if (session === scanner.session) cameraFailed(cameraProblem(e));
     return;
   }
   // пока ждали разрешения, окно могли закрыть: камеру сразу выключаем
-  if (session !== scanner.session) { stream.getTracks().forEach((t) => t.stop()); return; }
+  if (session !== scanner.session) {
+    stream.getTracks().forEach((t) => t.stop());
+    return;
+  }
   scanner.stream = stream;
   const video = $('#scan-video');
   video.srcObject = stream;
@@ -111,7 +130,10 @@ async function startCamera() {
           const text = await read(video, video.videoWidth, video.videoHeight);
           if (session !== scanner.session) return;
           // один и тот же неподходящий код не отправляется повторно на каждом кадре
-          if (text && text !== scanner.last) { scanner.last = text; await openCode(text); }
+          if (text && text !== scanner.last) {
+            scanner.last = text;
+            await openCode(text);
+          }
         }
       } catch (e) {
         if (session === scanner.session) cameraFailed(`${e.message}.`);
@@ -126,27 +148,31 @@ async function startCamera() {
 }
 
 function matchButton(m, onclick) {
-  return el('button', { type: 'button', onclick },
+  return el(
+    'button',
+    { type: 'button', onclick },
     el('strong', {}, `№ ${m.inv ?? '—'} ${m.name || ''}`),
-    el('div', { class: 'small' }, [m.inj || 'без ИНЖ', m.current_group, m.status].filter(Boolean).join(' · ')));
+    el('div', { class: 'small' }, [m.inj || 'без ИНЖ', m.current_group, m.status].filter(Boolean).join(' · ')),
+  );
 }
 
 function closeScanner() {
-  stopCamera();  // сразу, не дожидаясь события close
+  stopCamera(); // сразу, не дожидаясь события close
   if ($('#scanner').open) $('#scanner').close();
 }
 
 function goTo(match) {
   closeScanner();
   if (match.note) toast(match.note);
-  if (location.hash === match.route) route(); else location.hash = match.route;
+  if (location.hash === match.route) route();
+  else location.hash = match.route;
 }
 
 /** Считанный или набранный код: сразу перейти, предложить варианты или объяснить отказ. */
 async function openCode(code) {
   if (scanner.busy) return;
   scanner.busy = true;
-  const opened = scanner.opened;  // ответ для уже закрытого окна не применяется
+  const opened = scanner.opened; // ответ для уже закрытого окна не применяется
   const results = $('#scan-results');
   results.replaceChildren();
   try {
@@ -185,7 +211,7 @@ async function readPhoto(file) {
 
 function openScanner() {
   if (!state.me || $('#scanner').open) return;
-  const mayEnter = state.me.role !== 'manager';  // руководитель события не вносит
+  const mayEnter = state.me.role !== 'manager'; // руководитель события не вносит
   $('#scan-mode').hidden = !mayEnter;
   const wanted = mayEnter && document.body.dataset.page === 'fast' ? 'fast' : 'passport';
   document.querySelector(`input[name="scan-open"][value="${wanted}"]`).checked = true;
@@ -200,9 +226,15 @@ function openScanner() {
 function setupScanner() {
   $('#fab').addEventListener('click', openScanner);
   // событие close приходит с задержкой (и после Esc, перехода, выхода); если окно уже открыли снова, камеру не трогаем
-  $('#scanner').addEventListener('close', () => { if (!$('#scanner').open) stopCamera(); });
+  $('#scanner').addEventListener('close', () => {
+    if (!$('#scanner').open) stopCamera();
+  });
   $('#scan-close').addEventListener('click', closeScanner);
-  $('#scan-retry').addEventListener('click', () => { scanner.last = null; $('#scan-results').replaceChildren(); startCamera(); });
+  $('#scan-retry').addEventListener('click', () => {
+    scanner.last = null;
+    $('#scan-results').replaceChildren();
+    startCamera();
+  });
   $('#scan-file').addEventListener('change', (e) => {
     const file = e.target.files[0];
     e.target.value = '';
@@ -211,7 +243,8 @@ function setupScanner() {
   $('#scan-manual').addEventListener('submit', (e) => {
     e.preventDefault();
     const code = $('#scan-code').value.trim();
-    if (code) openCode(code); else scanStatus('Введите инв. №, ИНЖ или кличку.', true);
+    if (code) openCode(code);
+    else scanStatus('Введите инв. №, ИНЖ или кличку.', true);
   });
   // свёрнутое приложение не держит камеру включённой
   document.addEventListener('visibilitychange', () => {
@@ -232,7 +265,12 @@ async function scanRoute([code = '']) {
   }
   return [
     el('h1', {}, 'Выберите животное'),
-    found.matches.length ? el('div', { class: 'choices' }, found.matches.map((m) => matchButton(m, () => goTo(m))))
+    found.matches.length
+      ? el(
+          'div',
+          { class: 'choices' },
+          found.matches.map((m) => matchButton(m, () => goTo(m))),
+        )
       : el('p', { class: 'error' }, 'Среди доступных вам животных такой номер не найден.'),
   ];
 }
@@ -240,7 +278,8 @@ async function scanRoute([code = '']) {
 // ---------- наклейка с QR-кодом ----------
 
 // Адрес «этого компьютера» на чужом телефоне открыл бы сам телефон
-const localAddress = (host) => host === 'localhost' || host.endsWith('.localhost') || host === '[::1]' || /^127\./.test(host);
+const localAddress = (host) =>
+  host === 'localhost' || host.endsWith('.localhost') || host === '[::1]' || /^127\./.test(host);
 
 // ИНЖ не повторяется и не зависит от базы; без него — инвентарный номер.
 // Пока приложение открыто только на этом компьютере, в наклейке один номер; на настоящем адресе — ссылка.
@@ -259,7 +298,7 @@ function qrMatrix(text) {
 
 function qrSvg({ size, dark }) {
   const ns = 'http://www.w3.org/2000/svg';
-  const side = size + 8;  // поля по 4 модуля, без них код читается плохо
+  const side = size + 8; // поля по 4 модуля, без них код читается плохо
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', `0 0 ${side} ${side}`);
   svg.setAttribute('role', 'img');
@@ -283,7 +322,8 @@ function savePng({ size, dark }, name) {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = '#000';
-  for (let r = 0; r < size; r += 1) for (let c = 0; c < size; c += 1) if (dark(r, c)) context.fillRect((c + 4) * cell, (r + 4) * cell, cell, cell);
+  for (let r = 0; r < size; r += 1)
+    for (let c = 0; c < size; c += 1) if (dark(r, c)) context.fillRect((c + 4) * cell, (r + 4) * cell, cell, cell);
   canvas.toBlob((blob) => {
     const link = el('a', { href: URL.createObjectURL(blob), download: name });
     link.click();
@@ -297,16 +337,27 @@ async function qrPage([id]) {
   await loadScript('vendor/qrcode-generator.js');
   const matrix = qrMatrix(qrText(a));
   return [
-    el('div', { class: 'toolbar row' },
+    el(
+      'div',
+      { class: 'toolbar row' },
       el('button', { class: 'primary', onclick: () => window.print() }, 'Печать'),
       el('button', { onclick: () => savePng(matrix, `qr-${a.inv || a.inj}.png`) }, 'Скачать PNG'),
-      el('a', { href: `#/animal/${a.animal_id}` }, '← к паспорту')),
-    el('p', { class: 'toolbar muted small' }, localAddress(location.hostname)
-      ? 'В коде записан номер животного: читайте его сканером внутри приложения. Ссылка, открывающаяся обычной камерой, появится, когда приложение будет доступно по сетевому адресу.'
-      : `В коде ссылка на ${location.host}: она открывается и сканером приложения, и обычной камерой.`),
-    el('div', { class: 'label' }, qrSvg(matrix),
+      el('a', { href: `#/animal/${a.animal_id}` }, '← к паспорту'),
+    ),
+    el(
+      'p',
+      { class: 'toolbar muted small' },
+      localAddress(location.hostname)
+        ? 'В коде записан номер животного: читайте его сканером внутри приложения. Ссылка, открывающаяся обычной камерой, появится, когда приложение будет доступно по сетевому адресу.'
+        : `В коде ссылка на ${location.host}: она открывается и сканером приложения, и обычной камерой.`,
+    ),
+    el(
+      'div',
+      { class: 'label' },
+      qrSvg(matrix),
       el('div', { class: 'num' }, `№ ${a.inv ?? '—'}`),
       el('div', {}, a.name || ''),
-      el('div', {}, a.inj ? `ИНЖ ${a.inj}` : 'без ИНЖ')),
+      el('div', {}, a.inj ? `ИНЖ ${a.inj}` : 'без ИНЖ'),
+    ),
   ];
 }

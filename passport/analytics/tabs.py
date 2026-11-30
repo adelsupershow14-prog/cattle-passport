@@ -274,11 +274,19 @@ def _restrictions(data, groups):
                  empty='Ограничений нет')
 
 
+def _restricted_animals(data, groups):
+    """Сколько животных участка имеют хотя бы одно ограничение (в списке у коровы может быть две строки)."""
+    cows = {a: None for a, g in data.herd_now.items() if g in groups}
+    found = tasks._milk_hold(data.con, data.user, cows, data.cfg['as_of_date'] or _today()) \
+        + tasks._positive(data.con, data.user, cows)
+    return len({item['animal_id'] for item in found})
+
+
 def milking(data, groups):
     now = sum(g in groups for g in data.herd_now.values())
     restrictions = _restrictions(data, groups)
     return {'stats': [stat('Коров в ваших группах', now), *_yield_stats(data, groups),
-                      stat('С ограничениями', restrictions['total'])],
+                      stat('С ограничениями', _restricted_animals(data, groups))],
             'sections': [restrictions, _scc_list(data, groups), *_yield_blocks(data, groups),
                          _group_comparison(data, groups), _headcount(data, groups, by_group=True),
                          factors.yields(data, groups)]}
