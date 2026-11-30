@@ -1,5 +1,6 @@
-"""Публичное размещение: вымышленные данные, свои аккаунты, разрешённые имена сайта."""
+"""Публичное размещение: вымышленные данные, вход под любой ролью, разрешённые имена сайта."""
 import datetime as dt
+import json
 import shutil
 import tempfile
 import threading
@@ -11,11 +12,10 @@ from pathlib import Path
 
 from passport import db
 from passport.analytics import dashboard
-from passport.service import auth, core, tasks
+from passport.service import auth, batches, core, tasks
 from scripts import hosted, synthetic_herd
 
 ROOT = Path(__file__).resolve().parent.parent
-PASSWORD = 'jury-password-for-tests'
 
 try:
     import uvicorn
@@ -31,8 +31,8 @@ class SyntheticTest(unittest.TestCase):
         cls.addClassCleanup(shutil.rmtree, cls.folder, True)
         cls.path = cls.folder / 'hosted.db'
         cls.report = hosted.build(cls.path)
-        hosted.accounts(cls.path, PASSWORD)
         cls.con = db.open_db(cls.path)
+        auth.seed_demo(cls.con)
         cls.addClassCleanup(cls.con.close)
 
     def user(self, login):
@@ -58,31 +58,30 @@ class SyntheticTest(unittest.TestCase):
         self.assertTrue(all(row[1].startswith('KZT99') for row in registry))
 
     def test_every_screen_has_something_to_show(self):
-        boss = self.user('jury-boss')
+        boss = self.user('boss')
         overview = dashboard.overview(self.con, boss)
         self.assertTrue(overview['alerts'])
         for tab in overview['tabs']:
             result = dashboard.tab(self.con, boss, tab['id'])
             self.assertTrue(any(s['value'] not in (0, None) for s in result['stats']), tab['id'])
-        blocks = {b['key']: b['total'] for b in tasks.today(self.con, self.user('jury-vet'))['blocks']}
+        blocks = {b['key']: b['total'] for b in tasks.today(self.con, self.user('vet'))['blocks']}
         self.assertTrue(blocks['hold'] and blocks['positive'] and blocks['mastitis'], blocks)
-        for login, tab in (('jury-milk', 'milking'), ('jury-maternity', 'maternity')):
+        for login, tab in (('oper2', 'milking'), ('oper', 'maternity')):
             self.assertEqual(dashboard.overview(self.con, self.user(login))['tabs'][0]['id'], tab)
 
-    def test_accounts_use_the_given_password_and_demo_ones_do_not_exist(self):
-        for login, *_ in hosted.ACCOUNTS:
-            auth.login(self.con, login, PASSWORD)
-        for account in auth.demo_accounts():
-            with self.assertRaises(core.Unauthorized):
-                auth.login(self.con, account['login'], account['password'])
-        hosted.accounts(self.path, PASSWORD + '-new')  # смена пароля после перезапуска
-        auth.login(self.con, 'jury-boss', PASSWORD + '-new')
-        hosted.accounts(self.path, PASSWORD)
+    def test_every_role_can_sign_in(self):
+        accounts = auth.demo_accounts()
+        self.assertEqual({a['role'] for a in accounts}, set(core.ROLES))
+        for account in accounts:
+            auth.login(self.con, account['login'], account['password'], demo=True)
 
-    def test_weak_or_missing_password_stops_the_start(self):
-        for value in (None, '', 'short'):
-            with self.assertRaises(SystemExit):
-                hosted.accounts(self.path, value)
+    def test_initial_herd_cannot_be_rolled_back(self):
+        first = self.con.execute('SELECT min(id) FROM import_batch').fetchone()[0]
+        before = self.con.execute('SELECT count(*) FROM animal').fetchone()[0]
+        for login in ('boss', 'zoo'):
+            with self.assertRaises(core.Blocked):
+                batches.rollback(self.con, self.user(login), first, {'dry_run': False, 'reason': 'проверка'})
+        self.assertEqual(self.con.execute('SELECT count(*) FROM animal').fetchone()[0], before)
 
     def test_hosts(self):
         environment = {'RENDER_EXTERNAL_HOSTNAME': 'demo.onrender.com', 'PASSPORT_HOSTS': ' a.kz, ,b.kz'}
@@ -91,7 +90,7 @@ class SyntheticTest(unittest.TestCase):
 
     @unittest.skipIf(uvicorn is None, 'не установлены fastapi и uvicorn')
     def test_site_answers_only_to_its_names_and_sets_secure_cookie(self):
-        app = create_app(self.path, hosts=['demo.onrender.com'])
+        app = create_app(self.path, demo=True, hosts=['demo.onrender.com'])
         server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=0, log_level='critical', proxy_headers=True,
                                                forwarded_allow_ips='*'))
         thread = threading.Thread(target=server.run, daemon=True)
@@ -114,19 +113,21 @@ class SyntheticTest(unittest.TestCase):
 
         self.assertEqual(call('/', 'demo.onrender.com')[0], 200)
         self.assertEqual(call('/', 'evil.example')[0], 400)
-        self.assertEqual(call('/api/auth/demo', 'demo.onrender.com')[2], b'[]')
-        body = f'{{"login": "jury-boss", "password": "{PASSWORD}"}}'.encode()
+        offered = json.loads(call('/api/auth/demo', 'demo.onrender.com')[2])
+        self.assertEqual(len(offered), 5)  # кнопки всех профилей на экране входа
+        body = json.dumps({'login': offered[0]['login'], 'password': offered[0]['password']}).encode()
         status, headers, _ = call('/api/auth/login', 'demo.onrender.com', body)
         self.assertEqual(status, 200)
         self.assertIn('secure', headers['set-cookie'].lower())
 
 
 class RenderFileTest(unittest.TestCase):
-    def test_no_secret_in_repository(self):
+    def test_render_starts_the_synthetic_site(self):
         text = (ROOT / 'render.yaml').read_text(encoding='utf-8')
-        self.assertIn('sync: false', text)
+        self.assertIn('scripts/hosted.py build', text)
         self.assertIn('scripts/hosted.py serve', text)
-        self.assertNotIn('--demo', text)
+        for private in ('.xlsx', 'demo.db', 'PASSWORD'):
+            self.assertNotIn(private, text)
 
 
 if __name__ == '__main__':

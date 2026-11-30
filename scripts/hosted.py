@@ -1,16 +1,16 @@
 """Размещение демонстрации на хостинге (Render) с вымышленными данными.
 
     python scripts/hosted.py build   # при сборке: создать hosted.db из вымышленного стада
-    python scripts/hosted.py serve   # при запуске: завести аккаунты и открыть сайт
+    python scripts/hosted.py serve   # при запуске: открыть сайт
+
+Сайт работает в демо-режиме: на экране входа есть кнопки всех ролей, чтобы проверяющий мог пройти приложение
+целиком. Это допустимо только потому, что все данные вымышлены. Загружать на такой сайт настоящие данные нельзя:
+войти может любой, кто знает адрес.
 
 Переменные окружения:
-    JURY_PASSWORD             пароль аккаунтов проверяющих (обязателен, не короче 12 знаков);
-                              задаётся в панели хостинга и в репозиторий не попадает
     RENDER_EXTERNAL_HOSTNAME  адрес сайта, его задаёт Render
     PASSPORT_HOSTS            другие разрешённые имена сайта через запятую
     PORT                      порт (по умолчанию 10000)
-
-Демо-режим не включается: общеизвестных паролей на публичном сайте нет.
 """
 import os
 import sys
@@ -20,21 +20,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from passport import db, importer  # noqa: E402
-from passport.service import auth, core, users  # noqa: E402
+from passport.service import core, events  # noqa: E402
 from scripts import synthetic_herd  # noqa: E402
 from scripts.make_demo_file import write_xlsx  # noqa: E402
 
 DATABASE = ROOT / 'hosted.db'
-MIN_PASSWORD = 12
-# логин, имя в шапке, роль, участки
-ACCOUNTS = (
-    ('jury-boss', 'Руководитель (данные вымышлены)', 'manager', []),
-    ('jury-zoo', 'Зоотехник (данные вымышлены)', 'zootech', []),
-    ('jury-vet', 'Ветврач (данные вымышлены)', 'vet', []),
-    ('jury-milk', 'Оператор дойки (данные вымышлены)', 'operator', ['Раздой', 'Дойное 1', 'Дойное 2']),
-    ('jury-maternity', 'Оператор родильного (данные вымышлены)', 'operator',
-     ['Сухостой', 'Родильное', 'Новотельные', 'Профилакторий']),
-)
+PROTECT_NOTE = 'Вымышленное стадо для демонстрации'
 
 
 def build(target=DATABASE, today=None):
@@ -47,6 +38,7 @@ def build(target=DATABASE, today=None):
         con = db.connect(target)
         try:
             report = importer.import_file(con, book, commit=True)
+            protect(con)
         finally:
             con.close()
     rows = sum(sheet['rows'] for sheet in report['sheets'].values())
@@ -54,22 +46,15 @@ def build(target=DATABASE, today=None):
     return report
 
 
-def accounts(target, password):
-    """Создать аккаунты проверяющих или обновить их пароль."""
-    if len(password or '') < MIN_PASSWORD:
-        raise SystemExit(f'Задайте переменную JURY_PASSWORD длиной не меньше {MIN_PASSWORD} знаков')
-    con = db.connect(target)
-    try:
-        console = core.User(db.ensure_user(con, 'console', 'admin'), 'console', 'manager')
-        for login, name, role, groups in ACCOUNTS:
-            if con.execute('SELECT 1 FROM app_user WHERE login = ?', (login,)).fetchone():
-                con.execute('UPDATE app_user SET password_hash = ?, is_active = 1 WHERE login = ?',
-                            (auth.hash_password(password), login))
-            else:
-                users.create(con, console, {'login': login, 'full_name': name, 'role': role, 'groups': groups,
-                                            'password': password})
-    finally:
-        con.close()
+def protect(con):
+    """Не дать стереть стадо кнопкой «Откатить»: одна карточка правится после загрузки.
+
+    Приложение не откатывает загрузку, поверх которой есть ручные изменения. Загрузки, которые проверяющий
+    сделает сам, откатываются как обычно.
+    """
+    console = core.User(db.ensure_user(con, 'console', 'admin'), 'console', 'zootech')
+    animal = con.execute("SELECT min(id) FROM animal WHERE source = 'import'").fetchone()[0]
+    events.edit_animal(con, console, animal, {'note': PROTECT_NOTE, 'reason': 'защита начальных данных демонстрации'})
 
 
 def allowed_hosts(environment):
@@ -83,8 +68,7 @@ def serve():
     from passport.api import create_app
     if not DATABASE.exists():
         build()
-    accounts(DATABASE, os.environ.get('JURY_PASSWORD'))
-    app = create_app(DATABASE, hosts=allowed_hosts(os.environ))
+    app = create_app(DATABASE, demo=True, hosts=allowed_hosts(os.environ))
     # HTTPS завершается на прокси хостинга: по его заголовкам cookie получает признак Secure
     uvicorn.run(app, host='0.0.0.0', port=int(os.environ.get('PORT') or 10000), proxy_headers=True,
                 forwarded_allow_ips='*', log_level='warning')

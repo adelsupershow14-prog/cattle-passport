@@ -10,5 +10,3 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.3
-      - key: JURY_PASSWORD
-        sync: false # значение вводится в панели Render и не хранится в репозитории
